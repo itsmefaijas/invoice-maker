@@ -6,32 +6,32 @@
 <title>Invoice maker</title>
 <meta name="claude:search" content="A VAT invoice and quotation maker for small businesses in Oman and the UAE. Fill in seller, customer and line items with 5%, zero-rated or exempt VAT, and see a bilingual English and Arabic invoice update live beside the form. Save invoices to your account, run basic tax-invoice checks, and download them as a print-ready page or as JSON. Similar to an online invoice generator or billing app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Kufi+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Kufi+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123341);--ink:light-dark(#13242e,#e6efec);--soft:light-dark(#4b5d66,#a9bcc0);--line:light-dark(#d9dccb,#24404c);--field:light-dark(#fff,#0f2630);--brown:light-dark(#a8551b,#e39a5f);--mag:light-dark(#d6127e,#ff5aa8)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0c141d);--sea:#0b3c6c;--ink:light-dark(#14212e,#eaf1f8);--soft:light-dark(#5d6d7e,#93a6b8);--line:light-dark(#dce4ec,#22364a);--field:light-dark(#fff,#14212e);--brown:light-dark(#b5651d,#e8a13d);--mag:light-dark(#0e7c7b,#2dd4bf);--on:light-dark(#fff,#0c141d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
-header{background:var(--sea)}
+header{background:var(--sea);color:#fff}header p{color:#c9dbee!important}header button{color:#fff;border-color:#ffffffaa}header button.pri{background:#2dd4bf;border-color:#2dd4bf;color:#0c141d}header #msg{color:#9fe8de}
 header .in,main,.saved .in{max-width:1240px;margin:0 auto}
-h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px}
+h1{font-weight:700;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px}
 header p{margin:0;color:var(--soft);max-width:62ch}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
-button,.btn{font:600 15px Overpass,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-button.pri{background:var(--mag);border-color:var(--mag);color:#fff}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--mag);border-color:var(--mag);color:var(--on)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 button.x{border:0;min-width:44px;padding:0;font-size:22px;color:var(--soft)}
 #msg{font-size:14px;color:var(--brown);margin-left:4px}
 .work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,3vw,40px);align-items:start}
 @media(max-width:920px){.work{grid-template-columns:minmax(0,1fr)}}
 fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 22px;padding:10px 0 0}
-legend{font-weight:800;font-size:19px;padding:0 8px 0 0}
+legend{font-weight:700;font-size:19px;padding:0 8px 0 0}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px}
 label{display:block;font-size:14px;color:var(--soft)}
 label.w{grid-column:1/-1}
-input,select,textarea{display:block;width:100%;font:16px Overpass,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:7px;padding:9px 10px;min-height:44px;margin-top:3px}
+input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:7px;padding:9px 10px;min-height:44px;margin-top:3px}
 textarea{min-height:64px;resize:vertical}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border-color:var(--line)}
@@ -43,16 +43,16 @@ textarea{min-height:64px;resize:vertical}
 .checks{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
 .checks li{padding:3px 0 3px 22px;position:relative}
 .checks li::before{content:"";position:absolute;left:4px;top:.6em;width:10px;height:10px;border-radius:50%;background:var(--brown)}
-.checks li.ok::before{background:#2f8f6b}
+.checks li.ok::before{background:#1e9e5a}
 .note{font-size:13px;color:var(--soft)}
 .paperwrap{position:sticky;top:12px}
 @media(max-width:920px){.paperwrap{position:static}}
 .paper{background:#fff;color:#13242e;border-radius:4px;box-shadow:0 1px 0 #0001,0 18px 40px -18px #13242e66;padding:clamp(18px,3.5vw,40px);font-size:14px;line-height:1.45;overflow-x:auto}
 .saved{border-top:2px solid var(--ink);margin-top:20px}
-.saved h2{font-weight:800;font-size:26px;margin:0 0 10px}
+.saved h2{font-weight:700;font-size:26px;margin:0 0 10px}
 .rows{display:grid;gap:0}
 .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.row .n{font-weight:800}.row .t{text-align:right;font-variant-numeric:tabular-nums}
+.row .n{font-weight:700}.row .t{text-align:right;font-variant-numeric:tabular-nums}
 .row .acts{display:flex;gap:6px}
 @media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) auto}.row .b,.row .dt{grid-column:1}.row .t{text-align:left}.row .acts{grid-column:1/-1}}
 .empty{color:var(--soft);padding:14px 0}
@@ -60,13 +60,13 @@ footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
 <style id="invcss">
-.inv{font-family:Overpass,system-ui,sans-serif;color:#13242e}
+.inv{font-family:Inter,system-ui,sans-serif;color:#13242e}
 .inv .ar{font-family:"Noto Kufi Arabic",Tahoma,sans-serif;direction:rtl}
 .inv .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:3px solid #13242e;padding-bottom:12px}
 .inv .seller b{font-size:20px;display:block}
 .inv .ttl{text-align:right}
-.inv .ttl .en{font-weight:800;font-size:26px;line-height:1.05;color:#a8551b}
-.inv .ttl .ar{font-size:17px;color:#a8551b}
+.inv .ttl .en{font-weight:700;font-size:26px;line-height:1.05;color:#0b3c6c}
+.inv .ttl .ar{font-size:17px;color:#0e7c7b}
 .inv .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
 .inv .k{font-size:12px;color:#5b6b72}
 .inv table{width:100%;border-collapse:collapse;margin-top:6px;min-width:440px}
@@ -75,7 +75,7 @@ footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .
 .inv .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .inv .tot{margin-left:auto;width:min(320px,100%);margin-top:12px}
 .inv .tot div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
-.inv .tot .g{border-top:2.5px solid #13242e;margin-top:4px;padding-top:8px;font-weight:800;font-size:18px}
+.inv .tot .g{border-top:2.5px solid #13242e;margin-top:4px;padding-top:8px;font-weight:700;font-size:18px}
 .inv .foot{margin-top:18px;font-size:12px;color:#5b6b72;white-space:pre-wrap}
 </style>
 </head>
@@ -342,7 +342,7 @@ $("list").addEventListener("click",async e=>{
 
 const fileName=ext=>`${(st.inv.no||"invoice").replace(/[^\w.-]+/g,"_")}.${ext}`;
 function standalone(){
- return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(st.inv.no)}</title><link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Kufi+Arabic:wght@500;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#fff}.wrap{max-width:820px;margin:0 auto;padding:32px 24px}@media print{.wrap{padding:0}}@page{size:A4;margin:16mm}${$("invcss").textContent}</style></head><body><div class="wrap">${invoiceHTML()}</div></body></html>`;
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(st.inv.no)}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Kufi+Arabic:wght@500;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#fff}.wrap{max-width:820px;margin:0 auto;padding:32px 24px}@media print{.wrap{padding:0}}@page{size:A4;margin:16mm}${$("invcss").textContent}</style></head><body><div class="wrap">${invoiceHTML()}</div></body></html>`;
 }
 function asText(){
  const f=nf(),c=cfg(),x=calc(),i=st.inv;
