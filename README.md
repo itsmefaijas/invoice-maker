@@ -13,3 +13,7 @@ It runs basic tax-invoice checks only and is not certified for Oman's Fawtara e-
 ## Run
 
 It is one static file: open `index.html` in a browser. Saved invoices use the browser's localStorage when it runs outside claude.ai.
+
+## Credits
+
+Made by Faijas · [AutoTechServe](https://autotechserve.com/)
