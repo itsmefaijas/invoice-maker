@@ -54,8 +54,11 @@ textarea{min-height:64px;resize:vertical}
 .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .row .n{font-weight:700}.row .t{text-align:right;font-variant-numeric:tabular-nums}
 .row .acts{display:flex;gap:6px}
-@media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) auto}.row .b,.row .dt{grid-column:1}.row .t{text-align:left}.row .acts{grid-column:1/-1}}
+@media(max-width:620px){.row .acts{flex-wrap:wrap}.row{grid-template-columns:minmax(0,1fr) auto}.row .b,.row .dt{grid-column:1}.row .t{text-align:left}.row .acts{grid-column:1/-1}}
 .empty{color:var(--soft);padding:14px 0}
+.remind{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border:1.5px solid var(--brown);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.remind span{flex:1 1 260px}
+[hidden]{display:none!important}
 footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .in{max-width:1240px;margin:0 auto}footer a{color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
@@ -99,7 +102,7 @@ footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .
 <form id="f" autocomplete="off">
 <fieldset><legend>Country and document</legend>
 <div class="seg" id="cty" role="group" aria-label="Country"><button type="button" data-c="OM">Oman · OMR</button><button type="button" data-c="AE">UAE · AED</button></div>
-<div class="seg" id="typ" role="group" aria-label="Document type" style="margin-top:8px"><button type="button" data-t="tax">Tax invoice</button><button type="button" data-t="simple">Simplified invoice</button><button type="button" data-t="quote">Quotation</button></div>
+<div class="seg" id="typ" role="group" aria-label="Document type" style="margin-top:8px"><button type="button" data-t="tax">Tax invoice</button><button type="button" data-t="simple">Simplified invoice</button><button type="button" data-t="quote">Quotation</button><button type="button" data-t="credit">Credit note</button></div>
 </fieldset>
 
 <fieldset><legend>Your business</legend>
@@ -125,7 +128,13 @@ footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .
 <label>Number<input id="i_no" data-k="inv.no"></label>
 <label>Issue date<input id="i_issue" type="date" data-k="inv.issue"></label>
 <label>Supply date<input id="i_supply" type="date" data-k="inv.supply"></label>
-<label><span id="duelbl">Due date</span><input id="i_due" type="date" data-k="inv.due"></label>
+<label id="duewrap"><span id="duelbl">Due date</span><input id="i_due" type="date" data-k="inv.due"></label>
+</div>
+<div class="g" id="crwrap" style="margin-top:10px" hidden>
+<label>Original invoice number<input id="i_ref" data-k="inv.ref" list="refs"></label>
+<label>Original invoice date<input id="i_refdate" type="date" data-k="inv.refDate"></label>
+<label class="w">Reason for the credit<input id="i_reason" data-k="inv.reason" placeholder="Returned goods, price correction, cancelled service"></label>
+<datalist id="refs"></datalist>
 </div>
 </fieldset>
 
@@ -154,6 +163,8 @@ footer{border-top:2px solid var(--ink);font-size:14px;color:var(--soft)}footer .
 <section class="saved band" style="padding-inline:0">
 <div class="in">
 <h2>Saved invoices</h2>
+<div class="remind" id="remind" role="status" hidden><span id="remtxt"></span><button type="button" class="pri" id="rembk">Download backup</button><button type="button" id="remlater">Remind me tomorrow</button></div>
+<div class="bar" style="margin:0 0 14px"><button type="button" id="bk">Download backup</button><button type="button" id="rs">Restore backup</button><input type="file" id="rsf" accept=".json,application/json" aria-label="Backup file" hidden><span id="msg2" class="note"></span></div>
 <label style="max-width:360px">Search by number or customer<input id="q" type="search"></label>
 <div class="rows" id="list"><div class="empty">Loading saved invoices…</div></div>
 </div>
@@ -171,8 +182,11 @@ const C={
 const T={
  tax:{en:"Tax invoice",ar:"فاتورة ضريبية"},
  simple:{en:"Simplified tax invoice",ar:"فاتورة ضريبية مبسطة"},
- quote:{en:"Quotation",ar:"عرض سعر"}
+ quote:{en:"Quotation",ar:"عرض سعر"},
+ credit:{en:"Tax credit note",ar:"إشعار دائن ضريبي"}
 };
+const PRE={quote:"QUO-",credit:"CN-"},preOf=t=>PRE[t]||"INV-";
+const NOUN={quote:"quotation",credit:"credit note"},noun=t=>NOUN[t]||"invoice";
 const RATES=[["5","5%"],["0","0% zero-rated"],["ex","Exempt"]];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -184,7 +198,7 @@ const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return n
 
 let st,saved=[],db=null,uid=null,downloads=null,local=false;
 
-const blankInv=()=>({id:"",type:"tax",no:"",issue:today(),supply:today(),due:plus(today(),30),buyer:{name:"",addr:"",vat:""},items:[{d:"",q:1,p:0,r:"5"}],notes:""});
+const blankInv=()=>({id:"",type:"tax",no:"",issue:today(),supply:today(),due:plus(today(),30),buyer:{name:"",addr:"",vat:""},items:[{d:"",q:1,p:0,r:"5"}],notes:"",ref:"",refDate:"",reason:""});
 const sample=()=>({
  profile:{country:"OM",name:"AUTOTECHSERVE LLC",addr:"Muscat, Sultanate of Oman",vat:"",phone:"+968 9657 2027",email:"autotechserve.com"},
  inv:{...blankInv(),no:"INV-"+new Date().getFullYear()+"-0001",buyer:{name:"Al Noor Café",addr:"Al Khuwair, Muscat",vat:""},
@@ -210,34 +224,38 @@ function calc(inv=st.inv){
 function invoiceHTML(){
  const c=cfg(),f=nf(),t=T[st.inv.type],x=calc(),P=st.profile,B=st.inv.buyer,i=st.inv;
  const rl=r=>r==="5"?"5%":r==="0"?"0%":"Exempt";
- const quote=i.type==="quote";
+ const quote=i.type==="quote",credit=i.type==="credit";
  return `<div class="inv">
 <div class="top"><div class="seller"><b>${esc(P.name||"Your business")}</b>${esc(P.addr)}<br>${P.vat?`${c.vat}: ${esc(P.vat)}<br>`:""}${esc([P.phone,P.email].filter(Boolean).join(" · "))}</div>
 <div class="ttl"><div class="en">${t.en}</div><div class="ar">${t.ar}</div></div></div>
 <div class="meta">
-<div><div class="k">${quote?"Quotation":"Invoice"} number</div><b>${esc(i.no)}</b></div>
+<div><div class="k">${quote?"Quotation":credit?"Credit note":"Invoice"} number</div><b>${esc(i.no)}</b></div>
 <div><div class="k">Date of issue</div>${esc(fmtDate(i.issue))}</div>
-${!quote&&i.supply?`<div><div class="k">Date of supply</div>${esc(fmtDate(i.supply))}</div>`:""}
-<div><div class="k">${quote?"Valid until":"Due date"}</div>${esc(fmtDate(i.due))}</div>
+${!quote&&!credit&&i.supply?`<div><div class="k">Date of supply</div>${esc(fmtDate(i.supply))}</div>`:""}
+${credit?`<div><div class="k">Original invoice</div><b>${esc(i.ref||"—")}</b>${i.refDate?`<br>${esc(fmtDate(i.refDate))}`:""}</div>`:`<div><div class="k">${quote?"Valid until":"Due date"}</div>${esc(fmtDate(i.due))}</div>`}
 </div>
-<div><div class="k">Bill to</div><b>${esc(B.name||"Customer")}</b><br>${esc(B.addr)}${B.vat?`<br>${c.vat}: ${esc(B.vat)}`:""}</div>
+${credit&&i.reason?`<div style="margin-bottom:14px"><div class="k">Reason for the credit</div>${esc(i.reason)}</div>`:""}
+<div><div class="k">${credit?"Credit to":"Bill to"}</div><b>${esc(B.name||"Customer")}</b><br>${esc(B.addr)}${B.vat?`<br>${c.vat}: ${esc(B.vat)}`:""}</div>
 <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">VAT</th><th class="r">VAT amount</th><th class="r">Amount (${c.cur})</th></tr></thead><tbody>
 ${x.lines.map(l=>`<tr><td>${esc(l.d)}</td><td class="r">${esc(l.q)}</td><td class="r">${f.format(l.p)}</td><td class="r">${rl(l.r)}</td><td class="r">${f.format(l.v)}</td><td class="r">${f.format(l.net)}</td></tr>`).join("")}
 </tbody></table>
 <div class="tot">
 <div><span>Subtotal, excl. VAT</span><span class="r">${f.format(x.sub)}</span></div>
 ${Object.entries(x.by).map(([r,v])=>`<div><span>${r==="5"?"VAT 5% on "+f.format(v.net):r==="0"?"Zero-rated "+f.format(v.net):"Exempt "+f.format(v.net)}</span><span class="r">${f.format(v.vat)}</span></div>`).join("")}
-<div class="g"><span>Total ${c.cur}</span><span class="r">${f.format(x.total)}</span></div>
+<div class="g"><span>${credit?"Total credited":"Total"} ${c.cur}</span><span class="r">${f.format(x.total)}</span></div>
 </div>
 ${i.notes?`<div class="foot">${esc(i.notes)}</div>`:""}
 </div>`;
 }
 
+const original=()=>{const n=(st.inv.ref||"").trim();return n?saved.find(s=>s.no===n&&s.type!=="quote"&&s.type!=="credit"):null};
+const creditLeft=o=>{const used=saved.filter(s=>s.type==="credit"&&s.ref===o.no&&s.id!==st.inv.id).reduce((a,s)=>a+(+s.total||0),0);return Math.max(0,rnd((+o.total||0)-used))};
+
 function checks(){
  const c=cfg(),P=st.profile,i=st.inv,B=i.buyer,x=calc(),quote=i.type==="quote";
  const L=[
   [!!P.name.trim(),"Your business name"],
-  [quote||!!P.vat.trim(),`Your ${c.vat} (required on a tax invoice)`],
+  [quote||!!P.vat.trim(),`Your ${c.vat} (required on a ${i.type==="credit"?"tax credit note":"tax invoice"})`],
   [!!i.no.trim(),"A unique, sequential number"],
   [!saved.some(s=>s.no===i.no&&s.id!==i.id),"Number not used by another saved invoice"],
   [!!i.issue,"Date of issue"],
@@ -245,8 +263,13 @@ function checks(){
   [x.lines.some(l=>l.d.trim()&&l.q>0),"At least one item with a description and quantity"],
   [!x.lines.some(l=>l.p<0||l.q<0),"No negative amounts (use a credit note instead)"]
  ];
+ if(i.type==="credit"){
+  L.push([!!(i.ref||"").trim(),"Number of the original invoice"],[!!(i.reason||"").trim(),"Reason for the credit"]);
+  const o=original();
+  if(o){const left=creditLeft(o);L.push([o.country===P.country&&x.total<=left+1e-9,`Credit is within what is left on ${o.no} (${o.cur||c.cur} ${nf().format(left)})`,"too high, or a different currency"])}
+ }
  if(i.type==="tax"&&B.vat.trim()==="")L.push([true,`Customer ${c.vat} left blank: fine if the customer is not VAT-registered`]);
- $("checks").innerHTML=L.map(([ok,t])=>`<li class="${ok?"ok":""}">${esc(t)}${ok?"":" — missing"}</li>`).join("");
+ $("checks").innerHTML=L.map(([ok,t,why])=>`<li class="${ok?"ok":""}">${esc(t)}${ok?"":": "+esc(why||"missing")}</li>`).join("");
 }
 
 function get(path){return path.split(".").reduce((o,k)=>o?.[k],st)}
@@ -268,6 +291,7 @@ function sync(){
  const c=cfg();
  $("vatlbl").textContent=c.vat;$("bvatlbl").textContent="Customer "+c.vat;
  $("duelbl").textContent=st.inv.type==="quote"?"Valid until":"Due date";
+ $("crwrap").hidden=st.inv.type!=="credit";$("duewrap").hidden=st.inv.type==="credit";
  document.querySelectorAll("#cty button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===st.profile.country));
  document.querySelectorAll("#typ button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===st.inv.type));
  $("paper").innerHTML=invoiceHTML();
@@ -275,10 +299,10 @@ function sync(){
  checks();
  window.claude?.hot?.snapshot?.(()=>st);
 }
-let mt;function say(t){$("msg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>$("msg").textContent="",4000)}
+let mt;function say(t,ms=4000){$("msg").textContent=t;$("msg2").textContent=t;clearTimeout(mt);mt=setTimeout(()=>{$("msg").textContent=$("msg2").textContent=""},ms)}
 
 function nextNo(){
- const y=new Date().getFullYear(),pre=(st.inv.type==="quote"?"QUO-":"INV-")+y+"-";
+ const y=new Date().getFullYear(),pre=preOf(st.inv.type)+y+"-";
  const m=saved.map(s=>s.no||"").filter(n=>n.startsWith(pre)).map(n=>parseInt(n.slice(pre.length),10)||0);
  return pre+String((m.length?Math.max(...m):0)+1).padStart(4,"0");
 }
@@ -286,57 +310,112 @@ function nextNo(){
 /* storage */
 const LK="atsInvoiceMaker.v1";
 function lsGet(){try{return JSON.parse(localStorage.getItem(LK)||"{}")}catch{return{}}}
-function lsPut(o){try{localStorage.setItem(LK,JSON.stringify(o))}catch{}}
+function lsPut(o){localStorage.setItem(LK,JSON.stringify(o))}
+function lsTry(f){try{const o=lsGet();f(o);lsPut(o)}catch{}}
 async function saveProfile(){
  if(db&&uid){try{await db.doc(`data/users/${uid}/_profile`).set({...st.profile,kind:"profile"})}catch{}}
- else{const o=lsGet();o.profile=st.profile;lsPut(o)}
+ else lsTry(o=>{o.profile=st.profile})
 }
 async function saveInv(){
- if(!st.inv.id)st.inv.id="i"+Date.now().toString(36);
- const x=calc(),rec={...JSON.parse(JSON.stringify(st.inv)),kind:"invoice",country:st.profile.country,cur:cfg().cur,total:x.total,savedAt:new Date().toISOString()};
- if(db&&uid){await db.doc(`data/users/${uid}/${st.inv.id}`).set(rec)}
- else{const o=lsGet();o.inv=o.inv||{};o.inv[rec.id]=rec;lsPut(o);saved=Object.values(o.inv);drawList()}
+ const x=calc(),id=st.inv.id||"i"+Date.now().toString(36),rec={...JSON.parse(JSON.stringify(st.inv)),id,kind:"invoice",country:st.profile.country,cur:cfg().cur,total:x.total,savedAt:new Date().toISOString()};
+ await putRecs([rec]);st.inv.id=id;
  await saveProfile();
+}
+async function putRecs(recs){
+ if(db&&uid){for(const rec of recs)await db.doc(`data/users/${uid}/${rec.id}`).set(rec)}
+ else{const o=lsGet();o.inv=o.inv||{};for(const rec of recs)o.inv[rec.id]=rec;o.changes=(o.changes||0)+recs.length;o.since=o.since||today();lsPut(o);saved=Object.values(o.inv);drawList()}
 }
 async function delInv(id){
  if(db&&uid){await db.doc(`data/users/${uid}/${id}`).delete()}
- else{const o=lsGet();delete o.inv?.[id];lsPut(o);saved=Object.values(o.inv||{});drawList()}
+ else{const o=lsGet();delete o.inv?.[id];o.changes=(o.changes||0)+1;o.since=o.since||today();lsPut(o);saved=Object.values(o.inv||{});drawList()}
 }
 
 function drawList(){
  const q=$("q").value.trim().toLowerCase();
  const rows=saved.filter(s=>!q||(s.no+" "+(s.buyer?.name||"")).toLowerCase().includes(q)).sort((a,b)=>(b.issue||"").localeCompare(a.issue||"")||(b.no||"").localeCompare(a.no||""));
  $("list").innerHTML=rows.length?rows.map(s=>{const c=C[s.country]||C.OM;const f=new Intl.NumberFormat("en",{minimumFractionDigits:c.dec,maximumFractionDigits:c.dec});
- return `<div class="row"><span class="n">${esc(s.no)}</span><span class="b">${esc(s.buyer?.name||"—")} · ${esc(T[s.type]?.en||"")}</span><span class="dt">${esc(fmtDate(s.issue))}</span><span class="t">${esc(c.cur)} ${f.format(+s.total||0)}</span><span class="acts"><button data-open="${esc(s.id)}">Open</button><button data-del="${esc(s.id)}">Delete</button></span></div>`}).join("")
+ return `<div class="row"><span class="n">${esc(s.no)}</span><span class="b">${esc(s.buyer?.name||"—")} · ${esc(T[s.type]?.en||"")}${s.type==="credit"&&s.ref?" for "+esc(s.ref):""}</span><span class="dt">${esc(fmtDate(s.issue))}</span><span class="t">${esc(c.cur)} ${s.type==="credit"?"−":""}${f.format(+s.total||0)}</span><span class="acts"><button data-open="${esc(s.id)}">Open</button>${s.type==="tax"||s.type==="simple"?`<button data-credit="${esc(s.id)}">Credit note</button>`:""}<button data-del="${esc(s.id)}">Delete</button></span></div>`}).join("")
  :`<div class="empty">${saved.length?"No saved invoice matches that search.":"No saved invoices yet. Fill in the form and press Save invoice; it gets the next number automatically."}</div>`;
- checks();
+ $("refs").innerHTML=saved.filter(s=>s.type==="tax"||s.type==="simple").map(s=>`<option value="${esc(s.no)}">${esc(s.buyer?.name||"")}</option>`).join("");
+ checks();remind();
 }
+
+/* backup */
+const day=864e5;
+function remind(){
+ const o=local?lsGet():{},n=o.changes||0,age=o.since?(Date.parse(today())-Date.parse(o.since))/day:0;
+ $("remind").hidden=!(local&&saved.length&&n&&(n>=5||age>=7)&&o.snooze!==today());
+ $("remtxt").textContent=`${n} change${n===1?"":"s"} since your last backup. Invoices are kept only in this browser, and clearing its data deletes them.`;
+}
+async function backup(){
+ if(!saved.length){say("Nothing to back up yet. Save an invoice first.");return}
+ const ok=await dl(`invoice-backup-${today()}.json`,JSON.stringify({app:"ats-invoice-maker",version:1,exported:new Date().toISOString(),profile:st.isSample?null:st.profile,invoices:saved},null,1),"application/json");
+ if(ok&&local){lsTry(o=>{o.changes=0;delete o.since;delete o.snooze});remind()}
+}
+const str=(v,n=300)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,n):"";
+const dt=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
+function cleanInv(r){
+ if(!r||typeof r!=="object"||!/^i[\w-]{1,40}$/.test(r.id)||!Object.hasOwn(T,r.type)||!Object.hasOwn(C,r.country)||!str(r.no).trim()||!Array.isArray(r.items))return null;
+ const items=r.items.slice(0,500).map(i=>({d:str(i?.d,500),q:str(i?.q,20),p:str(i?.p,20),r:["5","0","ex"].includes(i?.r)?i.r:"5"}));
+ const b=r.buyer||{},inv={id:r.id,type:r.type,no:str(r.no,60),issue:dt(r.issue),supply:dt(r.supply),due:dt(r.due),buyer:{name:str(b.name),addr:str(b.addr),vat:str(b.vat,60)},items:items.length?items:[{d:"",q:1,p:0,r:"5"}],notes:str(r.notes,4000),ref:str(r.ref,60),refDate:dt(r.refDate),reason:str(r.reason)};
+ const was=st.profile.country;st.profile.country=r.country;const total=calc(inv).total;st.profile.country=was;
+ return {...inv,kind:"invoice",country:r.country,cur:C[r.country].cur,total,savedAt:isNaN(Date.parse(r.savedAt))?new Date(0).toISOString():new Date(r.savedAt).toISOString()};
+}
+async function restore(file){
+ let d;try{if(file.size>2e7)throw 0;d=JSON.parse(await file.text())}catch{say("That file could not be read as a backup.");return}
+ if(d?.app!=="ats-invoice-maker"||!Array.isArray(d.invoices)){say("That is not an Invoice Maker backup.");return}
+ const byId=new Map(saved.map(s=>[s.id,s])),nos=new Map(saved.map(s=>[s.no,s.id])),add=[];let same=0,clash=0,bad=0;
+ for(const raw of d.invoices){
+  const r=cleanInv(raw);if(!r){bad++;continue}
+  const have=byId.get(r.id);
+  if(have&&(have.savedAt||"")>=r.savedAt){same++;continue}
+  if(nos.has(r.no)&&nos.get(r.no)!==r.id){clash++;continue}
+  byId.set(r.id,r);nos.set(r.no,r.id);add.push(r);
+ }
+ try{
+  if(add.length)await putRecs(add);
+  const p=d.profile;
+  if(p&&typeof p==="object"&&st.isSample){
+   st.profile={country:Object.hasOwn(C,p.country)?p.country:"OM",name:str(p.name),addr:str(p.addr),vat:str(p.vat,60),phone:str(p.phone,60),email:str(p.email)};
+   await saveProfile();st.inv={...blankInv()};st.inv.no=nextNo();st.isSample=false;fillForm();
+  }
+ }catch{say("Could not restore: this browser is blocking storage or it is full.");return}
+ say([`Restored ${add.length}.`,same&&`${same} already here.`,clash&&`${clash} skipped: number already used by another invoice.`,bad&&`${bad} could not be read.`].filter(Boolean).join(" "),9000);
+}
+$("bk").addEventListener("click",backup);$("rembk").addEventListener("click",backup);
+$("remlater").addEventListener("click",()=>{lsTry(o=>{o.snooze=today()});remind()});
+$("rs").addEventListener("click",()=>$("rsf").click());
+$("rsf").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f)await restore(f)});
 
 /* events */
 $("f").addEventListener("submit",e=>e.preventDefault());
 $("f").addEventListener("input",e=>{
  const el=e.target;
- if(el.dataset.k){set(el.dataset.k,el.value);st.isSample=false;sync();return}
+ if(el.dataset.k){set(el.dataset.k,el.value);if(el.id==="i_ref"&&original()){st.inv.refDate=$("i_refdate").value=original().issue||""}st.isSample=false;sync();return}
  const row=el.closest(".it");if(row&&el.dataset.f){const it=st.inv.items[+row.dataset.n];it[el.dataset.f]=el.dataset.f==="d"||el.dataset.f==="r"?el.value:el.value;st.isSample=false;sync()}
 });
 $("f").addEventListener("change",e=>{const el=e.target;const row=el.closest(".it");if(row&&el.dataset.f==="r"){st.inv.items[+row.dataset.n].r=el.value;sync()}});
 $("f").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  if(b.dataset.c){st.profile.country=b.dataset.c;sync()}
- else if(b.dataset.t){const was=st.inv.type;st.inv.type=b.dataset.t;if(!st.inv.id&&(was==="quote")!==(b.dataset.t==="quote")){st.inv.no=nextNo();$("i_no").value=st.inv.no}sync()}
+ else if(b.dataset.t){const was=st.inv.type;st.inv.type=b.dataset.t;if(!st.inv.id&&preOf(was)!==preOf(b.dataset.t)){st.inv.no=nextNo();$("i_no").value=st.inv.no}sync()}
  else if(b.dataset.rm){st.inv.items.splice(+b.dataset.rm,1);if(!st.inv.items.length)st.inv.items.push({d:"",q:1,p:0,r:"5"});drawItems();sync()}
 });
 $("add").addEventListener("click",()=>{st.inv.items.push({d:"",q:1,p:0,r:"5"});drawItems();sync();$("it_d_"+(st.inv.items.length-1)).focus()});
 $("save").addEventListener("click",async()=>{
  if(saved.some(s=>s.no===st.inv.no&&s.id!==st.inv.id)){say("That number is already used. Change it before saving.");return}
- try{await saveInv();st.isSample=false;sync();say(`Saved ${st.inv.no}${local?" in this browser only":""}.`)}catch{say("Could not save. Try again.")}
+ try{await saveInv();st.isSample=false;sync();say(`Saved ${st.inv.no}${local?" in this browser only":""}.`)}catch{say(local?"Not saved: this browser is blocking storage or it is full. Download a copy instead.":"Could not save. Try again.")}
 });
-$("new").addEventListener("click",()=>{st.inv={...blankInv(),type:st.inv.type==="quote"?"quote":"tax"};st.inv.no=nextNo();st.isSample=false;fillForm();say("New "+(st.inv.type==="quote"?"quotation":"invoice")+" started.")});
-$("dup").addEventListener("click",()=>{st.inv={...JSON.parse(JSON.stringify(st.inv)),id:"",issue:today(),supply:today(),due:plus(today(),30)};st.inv.no=nextNo();fillForm();say("Copied into a new "+(st.inv.type==="quote"?"quotation":"invoice")+", "+st.inv.no+".")});
+$("new").addEventListener("click",()=>{st.inv={...blankInv(),type:st.inv.type==="quote"?"quote":"tax"};st.inv.no=nextNo();st.isSample=false;fillForm();say("New "+noun(st.inv.type)+" started.")});
+$("dup").addEventListener("click",()=>{st.inv={...JSON.parse(JSON.stringify(st.inv)),id:"",issue:today(),supply:today(),due:plus(today(),30)};st.inv.no=nextNo();fillForm();say("Copied into a new "+noun(st.inv.type)+", "+st.inv.no+".")});
 $("q").addEventListener("input",drawList);
 $("list").addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;
- if(b.dataset.open){const s=saved.find(x=>x.id===b.dataset.open);if(!s)return;const {kind,country,cur,total,savedAt,...inv}=s;st.inv=JSON.parse(JSON.stringify(inv));if(country)st.profile.country=country;st.isSample=false;fillForm();say("Opened "+s.no+".");scrollTo({top:0,behavior:"smooth"})}
+ if(b.dataset.open){const s=saved.find(x=>x.id===b.dataset.open);if(!s)return;const {kind,country,cur,total,savedAt,...inv}=s;st.inv={ref:"",refDate:"",reason:"",...JSON.parse(JSON.stringify(inv))};if(country)st.profile.country=country;st.isSample=false;fillForm();say("Opened "+s.no+".");scrollTo({top:0,behavior:"smooth"})}
+ if(b.dataset.credit){const s=saved.find(x=>x.id===b.dataset.credit);if(!s)return;
+  if(C[s.country])st.profile.country=s.country;
+  st.inv={...blankInv(),type:"credit",buyer:{...s.buyer},items:JSON.parse(JSON.stringify(s.items)),ref:s.no,refDate:s.issue||""};st.inv.no=nextNo();st.isSample=false;fillForm();
+  say(`Credit note for ${s.no}. Remove or lower the items you are not crediting, then save.`,8000);scrollTo({top:0,behavior:"smooth"})}
  if(b.dataset.del){if(b.dataset.armed){try{await delInv(b.dataset.del);say("Deleted.")}catch{say("Could not delete.")}}else{b.dataset.armed=1;b.textContent="Confirm delete";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Delete"}},4000)}}
 });
 
@@ -346,11 +425,12 @@ function standalone(){
 }
 function asText(){
  const f=nf(),c=cfg(),x=calc(),i=st.inv;
- return [`${T[i.type].en} ${i.no}`,`${st.profile.name}${st.profile.vat?` (${c.vat} ${st.profile.vat})`:""}`,`To: ${i.buyer.name}`,`Date: ${fmtDate(i.issue)}`,"",...x.lines.map(l=>`${l.d} — ${l.q} × ${f.format(l.p)} = ${f.format(l.net)} + VAT ${f.format(l.v)}`),"",`Subtotal: ${c.cur} ${f.format(x.sub)}`,`VAT: ${c.cur} ${f.format(x.vat)}`,`Total: ${c.cur} ${f.format(x.total)}`,i.notes?"\n"+i.notes:""].join("\n");
+ return [`${T[i.type].en} ${i.no}`,`${st.profile.name}${st.profile.vat?` (${c.vat} ${st.profile.vat})`:""}`,`To: ${i.buyer.name}`,`Date: ${fmtDate(i.issue)}`,...(i.type==="credit"?[`Original invoice: ${i.ref} ${fmtDate(i.refDate)}`.trim(),`Reason: ${i.reason}`]:[]),"",...x.lines.map(l=>`${l.d} — ${l.q} × ${f.format(l.p)} = ${f.format(l.net)} + VAT ${f.format(l.v)}`),"",`Subtotal: ${c.cur} ${f.format(x.sub)}`,`VAT: ${c.cur} ${f.format(x.vat)}`,`Total: ${c.cur} ${f.format(x.total)}`,i.notes?"\n"+i.notes:""].join("\n");
 }
 async function dl(name,data,type){
- if(!downloads){say("Downloads aren't available here. Use Copy as text.");return}
- try{await downloads.save({filename:name,data:new Blob([data],{type})});say("Saved "+name+".")}catch{say("Download was cancelled.")}
+ const blob=new Blob([data],{type});
+ if(!downloads){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);say("Downloaded "+name+".");return true}
+ try{await downloads.save({filename:name,data:blob});say("Saved "+name+".");return true}catch{say("Download was cancelled.");return false}
 }
 $("dlh").addEventListener("click",()=>dl(fileName("html"),standalone(),"text/html"));
 $("dlj").addEventListener("click",()=>{const x=calc();dl(fileName("json"),JSON.stringify({document:T[st.inv.type].en,seller:st.profile,...st.inv,currency:cfg().cur,lines:x.lines,subtotal:x.sub,vat:x.vat,total:x.total},null,2),"application/json")});
@@ -365,7 +445,7 @@ function start(d){
 }
 async function connect(){
  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
- use("downloads").then(x=>{downloads=x;if(!x){$("dlh").hidden=$("dlj").hidden=true}});
+ use("downloads").then(x=>{downloads=x});
  const [d,u]=await Promise.all([use("db"),use("user")]);
  if(d&&u){try{uid=await u.id()}catch{uid=null}}
  if(d&&uid){
@@ -381,7 +461,7 @@ async function connect(){
   },()=>{clearTimeout(timer);$("list").innerHTML='<div class="empty">Could not load saved invoices.</div>'});
  }else{
   local=true;saved=Object.values(lsGet().inv||{});drawList();
-  if(!saved.length)$("list").innerHTML='<div class="empty">Sign in to claude.ai to keep invoices in your account. For now they are kept in this browser only.</div>';
+  if(!saved.length)$("list").innerHTML='<div class="empty">No saved invoices yet. They are kept in this browser only, so download a backup now and then.</div>';
  }
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
