@@ -1,6 +1,6 @@
 # Invoice Maker
 
-VAT invoices and quotations for small businesses in Oman and the UAE. The invoice is drawn live beside the form as you type, with English and Arabic titles.
+VAT invoices and quotations for small businesses in Oman and the UAE. The invoice is drawn live beside the form as you type. Works in English and Arabic.
 
 ![Invoice Maker](docs/screenshot.jpg)
 
@@ -15,9 +15,12 @@ VAT invoices and quotations for small businesses in Oman and the UAE. The invoic
 - **Saved invoices:** save, open, duplicate, search and delete
 - **Backup:** download all saved invoices as one file and restore it on another browser or device; a reminder appears after 5 changes or 7 days without a backup
 - **Output:** download a print-ready page (open it and print to PDF), download JSON, or copy as text
+- **Full Arabic screen:** the button at the top switches everything between English and Arabic, right to left, including the invoice and the downloads; add `?lang=ar` to the address to open it in Arabic
 - **Light and dark mode**, phone-friendly layout
 
 <img src="docs/screenshot-mobile.jpg" alt="Invoice Maker on a phone in dark mode" width="300">
+
+<img src="docs/screenshot-arabic.jpg" alt="Invoice in Arabic, right to left" width="520">
 
 ## Run
 
@@ -42,6 +45,8 @@ Then open http://localhost:8000. Outside claude.ai, invoices are saved in the br
 - [ ] Download a backup, open the page in a private window and restore it: invoices and business details return; restoring twice adds nothing
 - [ ] Reload the page: saved invoices and your business details are still there
 - [ ] Download the page, open it and print to PDF; Arabic title renders
+- [ ] Press العربية: the screen, checks, messages and invoice turn Arabic and right to left; the choice is kept after a reload
+- [ ] A native Arabic speaker has read the wording
 - [ ] Phone width (390px): no sideways scrolling
 - [ ] Light and dark mode
 
@@ -58,7 +63,6 @@ Then open http://localhost:8000. Outside claude.ai, invoices are saved in the br
 
 ## Roadmap
 
-- Full Arabic interface
 - Logo upload
 - Mobile app version (Expo)
 
